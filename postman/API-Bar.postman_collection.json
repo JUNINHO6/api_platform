@@ -1,0 +1,893 @@
+{
+  "info": {
+    "name": "API Bar",
+    "description": "Collection de l'API de gestion de bar (Symfony / API Platform). Lancer les dossiers dans l'ordre : Authentification, puis Parcours, puis Contrôles d'accès.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "tokenPatron", "value": "" },
+    { "key": "tokenBarman", "value": "" },
+    { "key": "tokenServeur", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "barmanTemporaireId", "value": "" },
+    { "key": "boissonId", "value": "" },
+    { "key": "boissonExistanteId", "value": "1" },
+    { "key": "autreBoissonId", "value": "2" },
+    { "key": "commandeId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 Authentification",
+      "item": [
+        {
+          "name": "Connexion patron",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le patron reçoit un jeton', function () {",
+                "    pm.response.to.have.status(200);",
+                "    const json = pm.response.json();",
+                "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+                "    pm.collectionVariables.set('tokenPatron', json.token);",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patron@bar.test\",\n  \"password\": \"Patron1234\"\n}"
+            },
+            "url": "{{baseUrl}}/api/login"
+          }
+        },
+        {
+          "name": "Connexion barman",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le barman reçoit un jeton', function () {",
+                "    pm.response.to.have.status(200);",
+                "    const json = pm.response.json();",
+                "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+                "    pm.collectionVariables.set('tokenBarman', json.token);",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"barman@bar.test\",\n  \"password\": \"Barman1234\"\n}"
+            },
+            "url": "{{baseUrl}}/api/login"
+          }
+        },
+        {
+          "name": "Connexion serveur",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le serveur reçoit un jeton', function () {",
+                "    pm.response.to.have.status(200);",
+                "    const json = pm.response.json();",
+                "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+                "    pm.collectionVariables.set('tokenServeur', json.token);",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"serveur@bar.test\",\n  \"password\": \"Serveur1234\"\n}"
+            },
+            "url": "{{baseUrl}}/api/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Client",
+      "item": [
+        {
+          "name": "Client - Lister la carte",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('La carte est publique', function () {",
+                "    pm.response.to.have.status(200);",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.be.an('array').that.is.not.empty;",
+                "    pm.collectionVariables.set('boissonExistanteId', String(json[0].id));",
+                "    if (json[1]) { pm.collectionVariables.set('autreBoissonId', String(json[1].id)); }",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/carte"
+          }
+        },
+        {
+          "name": "Client - Afficher le détail d'une boisson",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le détail de la carte est public', function () {",
+                "    pm.response.to.have.status(200);",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.have.property('nom');",
+                "    pm.expect(json).to.have.property('prix');",
+                "    pm.expect(json.photo).to.have.property('chemin');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/carte/{{boissonExistanteId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Patron",
+      "item": [
+        {
+          "name": "Patron - Lister les serveurs et barmans",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le patron liste le personnel', function () {",
+                "    pm.response.to.have.status(200);",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.be.an('array');",
+                "    pm.expect(json.map(u => u.role)).to.not.include('ROLE_PATRON');",
+                "    pm.expect(JSON.stringify(json)).to.not.include('password');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenPatron}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/users"
+          }
+        },
+        {
+          "name": "Patron - Créer un serveur",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le serveur est créé', function () {",
+                "    pm.response.to.have.status(201);",
+                "    const json = pm.response.json();",
+                "    pm.expect(json.role).to.eql('ROLE_SERVEUR');",
+                "    pm.expect(json).to.not.have.property('password');",
+                "    pm.collectionVariables.set('userId', String(json.id));",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenPatron}}", "type": "string" }] },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nouveau.serveur@bar.test\",\n  \"plainPassword\": \"Serveur999\",\n  \"role\": \"ROLE_SERVEUR\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users"
+          }
+        },
+        {
+          "name": "Patron - Afficher le détail d'un serveur",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le détail du serveur est renvoyé', function () {",
+                "    pm.response.to.have.status(200);",
+                "    pm.expect(pm.response.json().email).to.eql('nouveau.serveur@bar.test');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenPatron}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/users/{{userId}}"
+          }
+        },
+        {
+          "name": "Patron - Mettre à jour un serveur",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le serveur est mis à jour', function () {",
+                "    pm.response.to.have.status(200);",
+                "    pm.expect(pm.response.json().email).to.eql('serveur.modifie@bar.test');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenPatron}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/merge-patch+json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"serveur.modifie@bar.test\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users/{{userId}}"
+          }
+        },
+        {
+          "name": "Patron - Créer un barman",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le barman est créé', function () {",
+                "    pm.response.to.have.status(201);",
+                "    const json = pm.response.json();",
+                "    pm.expect(json.role).to.eql('ROLE_BARMAN');",
+                "    pm.collectionVariables.set('barmanTemporaireId', String(json.id));",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenPatron}}", "type": "string" }] },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nouveau.barman@bar.test\",\n  \"plainPassword\": \"Barman9999\",\n  \"role\": \"ROLE_BARMAN\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users"
+          }
+        },
+        {
+          "name": "Patron - Supprimer un barman",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le barman sans commande est supprimé', function () {",
+                "    pm.response.to.have.status(204);",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenPatron}}", "type": "string" }] },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/users/{{barmanTemporaireId}}"
+          }
+        },
+        {
+          "name": "Patron - Supprimer le serveur créé",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le serveur sans commande est supprimé', function () {",
+                "    pm.response.to.have.status(204);",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenPatron}}", "type": "string" }] },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/users/{{userId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Barman",
+      "item": [
+        {
+          "name": "Barman - Lister les boissons",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le barman liste les boissons', function () {",
+                "    pm.response.to.have.status(200);",
+                "    pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty;",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenBarman}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/boissons"
+          }
+        },
+        {
+          "name": "Barman - Afficher le détail d'une boisson",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le détail d une boisson est renvoyé', function () {",
+                "    pm.response.to.have.status(200);",
+                "    pm.expect(pm.response.json().photo).to.have.property('chemin');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenBarman}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/boissons/{{boissonExistanteId}}"
+          }
+        },
+        {
+          "name": "Barman - Créer une boisson",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('La boisson est créée avec sa photo', function () {",
+                "    pm.response.to.have.status(201);",
+                "    const json = pm.response.json();",
+                "    pm.expect(json.nom).to.eql('Limonade');",
+                "    pm.expect(json.photo.chemin).to.eql('images/limonade.svg');",
+                "    pm.collectionVariables.set('boissonId', String(json.id));",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenBarman}}", "type": "string" }] },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Limonade\",\n  \"prix\": \"3.50\",\n  \"photo\": {\n    \"chemin\": \"images/limonade.svg\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/boissons"
+          }
+        },
+        {
+          "name": "Barman - Modifier une boisson",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le prix est modifié', function () {",
+                "    pm.response.to.have.status(200);",
+                "    pm.expect(pm.response.json().prix).to.eql('3.80');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenBarman}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/merge-patch+json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prix\": \"3.80\"\n}"
+            },
+            "url": "{{baseUrl}}/api/boissons/{{boissonId}}"
+          }
+        },
+        {
+          "name": "Barman - Lister les commandes en cours",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Les commandes en préparation sont listées', function () {",
+                "    pm.response.to.have.status(200);",
+                "    const json = pm.response.json();",
+                "    pm.expect(json).to.be.an('array');",
+                "    json.forEach(function (commande) {",
+                "        pm.expect(commande.statut).to.eql('en_cours_de_preparation');",
+                "    });",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenBarman}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/commandes/en-cours"
+          }
+        },
+        {
+          "name": "Barman - Afficher le détail d'une commande",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le détail de la commande est renvoyé', function () {",
+                "    pm.response.to.have.status(200);",
+                "    pm.expect(pm.response.json()).to.have.property('numeroTable');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenBarman}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/commandes/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Serveur",
+      "item": [
+        {
+          "name": "Serveur - Enregistrer une commande",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('La commande est créée et attribuée au serveur', function () {",
+                "    pm.response.to.have.status(201);",
+                "    const json = pm.response.json();",
+                "    pm.expect(json.statut).to.eql('en_cours_de_preparation');",
+                "    pm.expect(json.createdAt).to.be.a('string').and.not.empty;",
+                "    pm.expect(json.serveur.email).to.eql('serveur@bar.test');",
+                "    pm.expect(json.numeroTable).to.eql(12);",
+                "    pm.collectionVariables.set('commandeId', String(json.id));",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenServeur}}", "type": "string" }] },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroTable\": 12,\n  \"boissons\": [\n    \"/api/boissons/{{boissonExistanteId}}\",\n    \"/api/boissons/{{autreBoissonId}}\"\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/commandes"
+          }
+        },
+        {
+          "name": "Serveur - Afficher le détail d'une commande",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le serveur consulte la commande', function () {",
+                "    pm.response.to.have.status(200);",
+                "    pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('commandeId')));",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenServeur}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/commandes/{{commandeId}}"
+          }
+        },
+        {
+          "name": "Serveur - Mettre à jour les boissons d'une commande",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Les boissons sont remplacées', function () {",
+                "    pm.response.to.have.status(200);",
+                "    const json = pm.response.json();",
+                "    pm.expect(json.boissons).to.be.an('array').with.lengthOf(1);",
+                "    pm.expect(json.statut).to.eql('en_cours_de_preparation');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenServeur}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/merge-patch+json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"boissons\": [\"/api/boissons/{{autreBoissonId}}\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/commandes/{{commandeId}}/boissons"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Préparation et paiement",
+      "item": [
+        {
+          "name": "Barman - S'attribuer une commande",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('La commande est attribuée au barman connecté', function () {",
+                "    pm.response.to.have.status(200);",
+                "    pm.expect(pm.response.json().barman.email).to.eql('barman@bar.test');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenBarman}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/commandes/{{commandeId}}/attribuer"
+          }
+        },
+        {
+          "name": "Barman - Marquer une commande prête",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('La commande passe au statut prête', function () {",
+                "    pm.response.to.have.status(200);",
+                "    pm.expect(pm.response.json().statut).to.eql('prete');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenBarman}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/commandes/{{commandeId}}/prete"
+          }
+        },
+        {
+          "name": "Serveur - Enregistrer le paiement",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('La commande est payée à la date courante', function () {",
+                "    pm.response.to.have.status(200);",
+                "    const json = pm.response.json();",
+                "    pm.expect(json.statut).to.eql('payee');",
+                "    pm.expect(json.datePaiement).to.be.a('string').and.not.empty;",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenServeur}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/commandes/{{commandeId}}/payer"
+          }
+        },
+        {
+          "name": "Barman - Supprimer une boisson",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('La boisson non commandée est supprimée', function () {",
+                "    pm.response.to.have.status(204);",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenBarman}}", "type": "string" }] },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/boissons/{{boissonId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Commandes sur une période",
+      "item": [
+        {
+          "name": "Patron - Lister les commandes sur une période",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Le patron obtient les commandes de la période', function () {",
+                "    pm.response.to.have.status(200);",
+                "    pm.expect(pm.response.json()).to.be.an('array');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenPatron}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/commandes/periode?debut=2020-01-01&fin=2030-12-31"
+          }
+        },
+        {
+          "name": "Barman - Lister les commandes sur une période",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test('Le barman obtient les commandes de la période', function () { pm.response.to.have.status(200); });"]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenBarman}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/commandes/periode?debut=2020-01-01&fin=2030-12-31"
+          }
+        },
+        {
+          "name": "Serveur - Lister les commandes sur une période",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test('Le serveur obtient les commandes de la période', function () { pm.response.to.have.status(200); });"]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenServeur}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/commandes/periode?debut=2020-01-01&fin=2030-12-31"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Contrôles d'accès",
+      "item": [
+        {
+          "name": "Client - Accès refusé aux commandes",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test('Un client non authentifié est refusé', function () { pm.response.to.have.status(401); });"]
+            }
+          }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/commandes/en-cours"
+          }
+        },
+        {
+          "name": "Barman - Accès refusé à la carte client",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test('Le barman ne consulte pas la route client', function () { pm.response.to.have.status(403); });"]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenBarman}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/carte"
+          }
+        },
+        {
+          "name": "Barman - Accès refusé à la création d'une commande",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test('Le barman ne crée pas de commande', function () { pm.response.to.have.status(403); });"]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenBarman}}", "type": "string" }] },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroTable\": 1,\n  \"boissons\": [\"/api/boissons/{{boissonExistanteId}}\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/commandes"
+          }
+        },
+        {
+          "name": "Serveur - Accès refusé à la gestion du personnel",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test('Le serveur ne liste pas le personnel', function () { pm.response.to.have.status(403); });"]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenServeur}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/users"
+          }
+        },
+        {
+          "name": "Serveur - Accès refusé à la création d'une boisson",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test('Le serveur ne crée pas de boisson', function () { pm.response.to.have.status(403); });"]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenServeur}}", "type": "string" }] },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Interdite\",\n  \"prix\": \"1.00\",\n  \"photo\": { \"chemin\": \"images/interdite.svg\" }\n}"
+            },
+            "url": "{{baseUrl}}/api/boissons"
+          }
+        },
+        {
+          "name": "Patron - Création d'un patron refusée",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test('Le rôle patron ne peut pas être créé par l API', function () { pm.response.to.have.status(422); });"]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenPatron}}", "type": "string" }] },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"autre.patron@bar.test\",\n  \"plainPassword\": \"Patron9999\",\n  \"role\": \"ROLE_PATRON\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users"
+          }
+        },
+        {
+          "name": "Serveur - Paiement d'une commande déjà payée refusé",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test('Une commande déjà payée ne peut pas être payée de nouveau', function () { pm.response.to.have.status(409); });"]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenServeur}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/commandes/{{commandeId}}/payer"
+          }
+        },
+        {
+          "name": "Serveur - Modification des boissons d'une commande payée refusée",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test('Les boissons d une commande payée sont figées', function () { pm.response.to.have.status(409); });"]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenServeur}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/merge-patch+json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"boissons\": [\"/api/boissons/{{boissonExistanteId}}\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/commandes/{{commandeId}}/boissons"
+          }
+        }
+      ]
+    }
+  ]
+}
