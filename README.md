@@ -1,3 +1,5 @@
+KOFFI ATOHOUN JUNIOR
+
 # API Bar
 
 Projet Symfony + API Platform pour gérer un bar (boissons, commandes, personnel).
